@@ -25,20 +25,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get('SECRET_KEY', 'unsafe-dev-key')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get("DEBUG", "False") == "True"
 
 if DEBUG:
     ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
-    CSRF_TRUSTED_ORIGINS = [
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-    ]
 else:
-    ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "").split(",")
-    CSRF_TRUSTED_ORIGINS = [
-        origin for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
-        if origin
+    ALLOWED_HOSTS = [
+        "draftly-collaborative-notes-tasks.onrender.com"
     ]
+
 
 
 # Application definition
@@ -179,6 +174,6 @@ LOGOUT_REDIRECT_URL = 'login'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 CSRF_TRUSTED_ORIGINS = [
-    origin for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
-    if origin
+    "https://draftly-collaborative-notes-tasks.onrender.com"
 ]
+
