@@ -1,0 +1,120 @@
+:root {
+    --primary-color: #4f46e5;
+    --sidebar-bg: #ffffff;
+    --main-bg: #f9fafb;
+    --card-bg: #ffffff;
+    --text-main: #111827;
+    --border-color: #e5e7eb;
+}
+
+[data-bs-theme="dark"] {
+    --sidebar-bg: #111827;
+    --main-bg: #030712;
+    --card-bg: #1f2937;
+    --text-main: #f9fafb;
+    --border-color: #374151;
+}
+
+body {
+    background-color: var(--main-bg);
+    font-family: 'Inter', sans-serif;
+    color: var(--text-main);
+    transition: background-color 0.3s ease;
+}
+
+.sidebar {
+    background-color: var(--sidebar-bg);
+    border-right: 1px solid var(--border-color);
+}
+
+.sidebar .nav-link {
+    color: #6b7280;
+    font-weight: 500;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+[data-bs-theme="dark"] .sidebar .nav-link { color: #9ca3af; }
+
+.sidebar .nav-link:hover, .sidebar .nav-link.active {
+    background-color: rgba(79, 70, 229, 0.1);
+    color: var(--primary-color);
+}
+
+.main-content { background-color: var(--main-bg); }
+
+.card, .notebook-card, .note-item, .task-item {
+    background: var(--card-bg) !important;
+    border: 1px solid var(--border-color) !important;
+    color: var(--text-main);
+}
+
+.notebook-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.form-control, .form-select {
+    background-color: var(--card-bg);
+    border-color: var(--border-color);
+    color: var(--text-main);
+}
+
+.form-control:focus {
+    background-color: var(--card-bg);
+    color: var(--text-main);
+}
+
+/* ... keep your existing CSS and update/add these rules ... */
+
+[data-bs-theme="dark"] .notebook-card h6 {
+    color: #f9fafb !important; /* Forces visibility in dark mode */
+}
+
+/* Profile Section Styling */
+.profile-section {
+    padding: 12px;
+    background: rgba(79, 70, 229, 0.05);
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+}
+
+[data-bs-theme="dark"] .profile-section {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.profile-avatar {
+    width: 35px;
+    height: 35px;
+    background: linear-gradient(135deg, var(--primary-color), #6366f1);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.profile-section:hover {
+    background: rgba(0,0,0,0.03) !important;
+}
+
+[data-bs-theme="dark"] .profile-section:hover {
+    background: rgba(255,255,255,0.05) !important;
+}
+
+.dropdown-menu {
+    border: 1px solid var(--border-color) !important;
+}
+
+.dropdown-item {
+    color: var(--text-main);
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+}
+
+.dropdown-item:hover {
+    background-color: var(--main-bg);
+    color: var(--primary-color);
+}

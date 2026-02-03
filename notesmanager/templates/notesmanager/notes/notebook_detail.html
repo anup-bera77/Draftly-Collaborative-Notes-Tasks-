@@ -1,0 +1,133 @@
+{% extends "notesmanager/base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{% url 'dashboard' %}" class="text-decoration-none">Dashboard</a></li>
+            <li class="breadcrumb-item active">{{ notebook.title }}</li>
+        </ol>
+    </nav>
+    <div>
+        {% if permission == "owner" %}
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">Owner</span>
+        {% else %}
+            <span class="badge bg-info-subtle text-info border border-info-subtle px-3 py-2">{{ permission|title }} Access</span>
+        {% endif %}
+    </div>
+</div>
+
+<ul class="nav nav-pills mb-4" id="pills-tab" role="tablist">
+    <li class="nav-item">
+        <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#notes">Notes</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tasks">Tasks</button>
+    </li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade show active" id="notes">
+        {% if permission != "read" %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <form method="POST" action="{% url 'create_note' notebook.id %}" class="row g-2">
+                    {% csrf_token %}
+                    <div class="col-md-4"><input type="text" name="title" class="form-control" placeholder="Title" required></div>
+                    <div class="col-md-6"><input type="text" name="content" class="form-control" placeholder="Note content..."></div>
+                    <div class="col-md-2"><button class="btn btn-primary w-100">Add Note</button></div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        {% for note in notes %}
+        <div class="note-item shadow-sm">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h5 class="fw-bold mb-0">{{ note.title }}</h5>
+                {% if permission != "read" %}
+                <div class="btn-group">
+                    <button class="btn btn-sm btn-outline-secondary border-0" data-bs-toggle="collapse" data-bs-target="#editNote{{ note.id }}">
+                        <i class="bi bi-pencil-square"></i>
+                    </button>
+                    <a href="{% url 'delete_note' note.id %}" class="btn btn-sm btn-outline-danger border-0" onclick="return confirm('Delete?')">
+                        <i class="bi bi-trash3"></i>
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+            <p class="text-muted mb-0">{{ note.content|default:"No content provided." }}</p>
+            
+            <div class="collapse mt-3" id="editNote{{ note.id }}">
+                <form method="POST" action="{% url 'edit_note' note.id %}" class="bg-light p-3 rounded">
+                    {% csrf_token %}
+                    <input type="text" name="title" class="form-control mb-2" value="{{ note.title }}">
+                    <textarea name="content" class="form-control mb-2">{{ note.content }}</textarea>
+                    <button class="btn btn-sm btn-success">Update Note</button>
+                </form>
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-center text-muted py-5">No notes found in this notebook.</p>
+        {% endfor %}
+    </div>
+
+    <div class="tab-pane fade" id="tasks">
+        {% if permission != "read" %}
+        <form method="POST" action="{% url 'create_task' notebook.id %}" class="mb-4">
+            {% csrf_token %}
+            <div class="input-group">
+                <input type="text" name="title" class="form-control" placeholder="What needs to be done?" required>
+                <button class="btn btn-primary">Add Task</button>
+            </div>
+        </form>
+        {% endif %}
+
+        {% for task in tasks %}
+        <div class="task-item shadow-sm {% if task.is_completed %}completed{% endif %}">
+            <div class="d-flex align-items-center gap-3">
+                <a href="{% url 'toggle_task' task.id %}" class="text-decoration-none">
+                    {% if task.is_completed %}
+                        <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                    {% else %}
+                        <i class="bi bi-circle text-secondary fs-5"></i>
+                    {% endif %}
+                </a>
+                <span class="task-title fw-medium">{{ task.title }}</span>
+            </div>
+            {% if permission != "read" %}
+            <div class="btn-group">
+                <button class="btn btn-sm text-secondary" data-bs-toggle="collapse" data-bs-target="#editTask{{ task.id }}"><i class="bi bi-pencil"></i></button>
+                <a href="{% url 'delete_task' task.id %}" class="btn btn-sm text-danger"><i class="bi bi-trash"></i></a>
+            </div>
+            {% endif %}
+        </div>
+        <div class="collapse mb-3" id="editTask{{ task.id }}">
+            <form method="POST" action="{% url 'edit_task' task.id %}" class="d-flex gap-2 p-2 bg-light rounded">
+                {% csrf_token %}
+                <input type="text" name="title" class="form-control form-control-sm" value="{{ task.title }}">
+                <button class="btn btn-sm btn-primary">Save</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% if permission == "owner" %}
+<div class="card mt-5 border-0 shadow-sm">
+    <div class="card-body">
+        <h6 class="fw-bold mb-3"><i class="bi bi-share me-2"></i>Share this Notebook</h6>
+        <form method="POST" action="{% url 'share_notebook' notebook.id %}" class="row g-2">
+            {% csrf_token %}
+            <div class="col-md-5"><input type="text" name="username" class="form-control" placeholder="Enter username" required></div>
+            <div class="col-md-4">
+                <select name="permission" class="form-select">
+                    <option value="read">View Only</option>
+                    <option value="edit">Can Edit</option>
+                </select>
+            </div>
+            <div class="col-md-3"><button class="btn btn-outline-primary w-100">Share</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

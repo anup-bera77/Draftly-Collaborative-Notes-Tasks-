@@ -1,0 +1,56 @@
+{% extends "notesmanager/base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-5">
+    <div>
+        <h2 class="fw-bold mb-1">Hello, {{ request.user.username }}!</h2>
+        <p class="text-muted">Here's what’s happening with your projects today.</p>
+    </div>
+    <form method="POST" action="{% url 'create_notebook' %}" class="d-flex gap-2">
+        {% csrf_token %}
+        <input type="text" name="title" class="form-control" placeholder="New notebook name..." required>
+        <button class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Create</button>
+    </form>
+</div>
+
+<h5 class="fw-semibold mb-4 text-secondary">My Notebooks</h5>
+<div class="row g-4 mb-5">
+    {% for notebook in notebooks %}
+    <div class="col-md-3">
+        <a href="{% url 'notebook_detail' notebook.id %}" class="text-decoration-none">
+            <div class="card notebook-card h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between mb-3">
+                        <i class="bi bi-folder2-open fs-4 text-primary"></i>
+                        <span class="badge bg-light text-dark">{{ notebook.notes.count }} notes</span>
+                    </div>
+                    <h6 class="fw-bold text-dark mb-1">{{ notebook.title }}</h6>
+                    <p class="small text-muted mb-0">Last updated: {{ notebook.updated_at|date:"M d, Y H:i" }}</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% empty %}
+    <div class="col-12"><p class="text-muted italic">No notebooks yet.</p></div>
+    {% endfor %}
+</div>
+
+{% if shared_notebooks %}
+<h5 class="fw-semibold mb-4 text-secondary">Shared With Me</h5>
+<div class="row g-4">
+    {% for shared in shared_notebooks %}
+    <div class="col-md-3">
+        <a href="{% url 'notebook_detail' shared.notebook.id %}" class="text-decoration-none">
+            <div class="card notebook-card border-start border-4 {% if shared.permission == 'edit' %}border-success{% endif %}">
+                <div class="card-body">
+                    <h6 class="fw-bold text-dark">{{ shared.notebook.title }}</h6>
+                    <span class="badge {% if shared.permission == 'edit' %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                        {{ shared.permission|upper }} Access
+                    </span>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

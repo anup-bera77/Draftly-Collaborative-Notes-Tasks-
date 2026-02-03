@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Draftly{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'notesmanager/css/style.css' %}">
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row min-vh-100">
+
+       {% if user.is_authenticated %}
+<aside class="col-md-2 sidebar shadow-sm p-4 d-flex flex-column">
+    
+    <div class="brand-section mb-5">
+        <h4 class="fw-bold text-primary"><i class="bi bi-journal-bookmark-fill me-2"></i>Draftly</h4>
+    </div>
+
+    <ul class="nav flex-column gap-2 mb-auto">
+        <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+                <i class="bi bi-grid-1x2-fill me-2"></i> Dashboard
+            </a>
+        </li>
+    </ul>
+
+    <div class="dropdown mt-4 pt-4 border-top">
+        <div class="profile-section d-flex align-items-center justify-content-between p-2 rounded" 
+             style="cursor: pointer; background: var(--card-bg); border: 1px solid var(--border-color);"
+             data-bs-toggle="dropdown" aria-expanded="false">
+            <div class="d-flex align-items-center gap-2 overflow-hidden">
+                <div class="profile-avatar">
+                    {{ user.username|slice:":1"|upper }}
+                </div>
+                <div class="overflow-hidden">
+                    <h6 class="mb-0 fw-bold text-truncate" style="font-size: 0.85rem; color: var(--text-main);">{{ user.username }}</h6>
+                    <p class="mb-0 text-muted text-truncate" style="font-size: 0.7rem;">{{ user.email }}</p>
+                </div>
+            </div>
+            <i class="bi bi-three-dots-vertical text-secondary ms-2"></i>
+        </div>
+
+        <ul class="dropdown-menu shadow border-0 p-2 mb-2" style="background: var(--card-bg); min-width: 220px;">
+            <li class="px-3 py-2 border-bottom mb-2">
+                <span class="small fw-bold text-uppercase text-muted" style="font-size: 0.65rem;">Account Summary</span>
+            </li>
+            <li class="px-3 py-2 d-flex justify-content-between align-items-center">
+                <span class="small" style="color: var(--text-main);"><i class="bi bi-collection me-2"></i> Total Notebooks</span>
+                <span class="badge bg-primary rounded-pill">{{ user.notebooks.count }}</span>
+            </li>
+            <li class="mt-2 pt-2 border-top">
+                <button class="dropdown-item d-flex align-items-center justify-content-between rounded py-2" id="themeToggle">
+                    <span><i class="bi bi-moon-stars me-2" id="themeIcon"></i> Appearance</span>
+                    <span class="badge bg-secondary-subtle text-secondary" id="themeText">Dark</span>
+                </button>
+            </li>
+            <li>
+                <a class="dropdown-item text-danger rounded py-2 mt-1" href="{% url 'logout' %}">
+                    <i class="bi bi-box-arrow-left me-2"></i> Sign Out
+                </a>
+            </li>
+        </ul>
+    </div>
+</aside>
+{% endif %}
+
+        <main class="{% if user.is_authenticated %}col-md-10{% else %}col-12{% endif %} main-content px-5 py-4">
+            {% block content %}{% endblock %}
+        </main>
+
+    </div>
+</div>
+<script>
+    const themeToggle = document.getElementById('themeToggle');
+    const htmlElement = document.documentElement;
+    const themeIcon = document.getElementById('themeIcon');
+    const themeText = document.getElementById('themeText');
+
+    // Check for saved preference
+    const currentTheme = localStorage.getItem('theme') || 'light';
+    htmlElement.setAttribute('data-bs-theme', currentTheme);
+    updateToggleUI(currentTheme);
+
+    themeToggle.addEventListener('click', () => {
+        const newTheme = htmlElement.getAttribute('data-bs-theme') === 'light' ? 'dark' : 'light';
+        htmlElement.setAttribute('data-bs-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        updateToggleUI(newTheme);
+    });
+
+    function updateToggleUI(theme) {
+        if (theme === 'dark') {
+            themeIcon.className = 'bi bi-sun-fill me-2';
+            themeText.innerText = 'Light Mode';
+        } else {
+            themeIcon.className = 'bi bi-moon-stars-fill me-2';
+            themeText.innerText = 'Dark Mode';
+        }
+    }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
