@@ -27,12 +27,21 @@ class Note(models.Model):
 
 
 class Task(models.Model):
+
+    CATEGORY_CHOICES = [
+        ('work', 'Work'),
+        ('personal', 'Personal'),
+        ('urgent', 'Urgent'),
+        ('others', 'Others'),
+    ]
     notebook = models.ForeignKey(
         Notebook,
         on_delete=models.CASCADE,
         related_name="tasks"
     )
     title = models.CharField(max_length=200)
+    category = models.CharField(max_length=10, choices=CATEGORY_CHOICES, default='others') # Added this
+    due_date = models.DateField(null=True, blank=True) # Added for Timeline
     is_completed = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -1,14 +1,32 @@
 {% extends "notesmanager/base.html" %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-end mb-5">
-    <div>
-        <h2 class="fw-bold mb-1">Hello, {{ request.user.username }}!</h2>
-        <p class="text-muted">Here's what’s happening with your projects today.</p>
+<div class="d-flex justify-content-between align-items-center mb-5 p-4 bg-white rounded-4 shadow-sm border create-notebook-hero">
+    <div class="me-4">
+        <h2 class="fw-bold mb-1 text-dark">Hello, {{ request.user.username }}!</h2>
+        <p class="text-muted mb-0">What are we organizing today?</p>
     </div>
-    <form method="POST" action="{% url 'create_notebook' %}" class="d-flex gap-2">
+    
+    <form method="POST" action="{% url 'create_notebook' %}" class="create-notebook-form">
         {% csrf_token %}
-        <input type="text" name="title" class="form-control" placeholder="New notebook name..." required>
-        <button class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Create</button>
+        <div class="input-group-modern">
+            <div class="input-wrapper">
+                <i class="bi bi-journal-plus input-icon"></i>
+                <input type="text" name="title" class="modern-input" placeholder="Notebook name..." required>
+                
+                <div class="template-selector ms-2">
+                    <select name="template" class="form-select form-select-sm border-0 shadow-none bg-light rounded-pill px-3" style="font-size: 0.75rem; width: 110px;">
+                        <option value="blank">Blank</option>
+                        <option value="meeting">Meeting</option>
+                        <option value="project">Project</option>
+                        <option value="study">Study</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn-create ms-2">
+                <span>Create</span>
+                <i class="bi bi-arrow-right-short fs-5"></i>
+            </button>
+        </div>
     </form>
 </div>
 
@@ -34,23 +52,59 @@
     {% endfor %}
 </div>
 
-{% if shared_notebooks %}
-<h5 class="fw-semibold mb-4 text-secondary">Shared With Me</h5>
-<div class="row g-4">
+<div class="mt-5 pt-4 border-top">
+    <div class="d-flex align-items-center mb-4">
+        <h5 class="fw-bold mb-0 text-secondary-emphasis">
+            <i class="bi bi-people-fill me-2 text-primary"></i> Shared With Me
+        </h5>
+        <span class="ms-3 badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle">
+            {{ shared_notebooks|length }} Shared
+        </span>
+    </div>
+
+    <div class="row g-4">
     {% for shared in shared_notebooks %}
-    <div class="col-md-3">
+    <div class="col-md-4 col-lg-3">
         <a href="{% url 'notebook_detail' shared.notebook.id %}" class="text-decoration-none">
-            <div class="card notebook-card border-start border-4 {% if shared.permission == 'edit' %}border-success{% endif %}">
-                <div class="card-body">
-                    <h6 class="fw-bold text-dark">{{ shared.notebook.title }}</h6>
-                    <span class="badge {% if shared.permission == 'edit' %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
-                        {{ shared.permission|upper }} Access
-                    </span>
+            <div class="card shared-notebook-card h-100 border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="preview-overlay">
+                        <div class="preview-content p-3">
+                            <h6 class="small fw-bold text-uppercase border-bottom pb-2 mb-2">Latest Note:</h6>
+                            {% with latest_note=shared.notebook.notes.all|dictsortreversed:"created_at"|first %}
+                                {% if latest_note %}
+                                    <p class="small mb-1 fw-bold">{{ latest_note.title }}</p>
+                                    <p class="small text-muted text-truncate-2">{{ latest_note.content|default:"(No content)" }}</p>
+                                {% else %}
+                                    <p class="small text-muted italic">No notes found.</p>
+                                {% endif %}
+                            {% endwith %}
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <div class="owner-avatar">
+                            {{ shared.notebook.owner.username|slice:":1"|upper }}
+                        </div>
+                        <span class="small text-muted text-truncate">
+                            Owned & Shared by <strong>{{ shared.notebook.owner.username }}</strong>
+                        </span>
+                    </div>
+
+                    <h6 class="shared-card-title fw-bold mb-2">{{ shared.notebook.title }}</h6>
+
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <span class="badge {% if shared.permission == 'edit' %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %} px-2 py-1" style="font-size: 0.7rem;">
+                            <i class="bi {% if shared.permission == 'edit' %}bi-pencil-fill{% else %}bi-eye-fill{% endif %} me-1"></i>
+                            {{ shared.permission|upper }}
+                        </span>
+                        <small class="text-muted"><i class="bi bi-file-earmark-text me-1"></i>{{ shared.notebook.notes.count }}</small>
+                    </div>
                 </div>
             </div>
         </a>
     </div>
     {% endfor %}
 </div>
-{% endif %}
+</div>
 {% endblock %}

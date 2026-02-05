@@ -6,6 +6,7 @@ from django.contrib import messages
 from .models import Notebook
 from django.shortcuts import get_object_or_404
 from .models import Notebook, Note,Task,SharedNotebook
+import json
 
 
 #login view
@@ -70,20 +71,32 @@ def dashboard_view(request):
 def create_notebook(request):
     if request.method == "POST":
         title = request.POST.get("title")
+        template = request.POST.get("template", "blank") # New field
+        notebook = Notebook.objects.create(title=title, owner=request.user)
 
-        if title:
-            Notebook.objects.create(
-                title=title,
-                owner=request.user
-            )
+        # Template Definitions
+        if template == "meeting":
+            Note.objects.create(notebook=notebook, title="Agenda", content="• Goal:\n• Participants:\n• Key Discussion Points:")
+            Note.objects.create(notebook=notebook, title="Meeting Minutes", content="Summarize the decisions made here.")
+            Task.objects.create(notebook=notebook, title="Follow up with team", category="work")
+            
+        elif template == "project":
+            Note.objects.create(notebook=notebook, title="Project Overview", content="Scope, timeline, and deliverables.")
+            Task.objects.create(notebook=notebook, title="Set milestones", category="urgent")
+            Task.objects.create(notebook=notebook, title="Research competitors", category="work")
+            
+        elif template == "study":
+            Note.objects.create(notebook=notebook, title="Key Concepts", content="Definitions and important formulas.")
+            Task.objects.create(notebook=notebook, title="Read Chapter 1", category="personal")
 
-        return redirect("dashboard")
+        return redirect("notebook_detail", notebook_id=notebook.id)
     
 #notebook detail view
 
 @login_required
 def notebook_detail(request, notebook_id):
     notebook = get_object_or_404(Notebook, id=notebook_id)
+    tasks = notebook.tasks.all()
 
     permission = get_notebook_permission(request.user, notebook)
 
@@ -93,12 +106,21 @@ def notebook_detail(request, notebook_id):
     notes = notebook.notes.all()
     tasks = notebook.tasks.all()
 
-    return render(request, "notesmanager/notes/notebook_detail.html", {
-        "notebook": notebook,
+    calendar_events = []
+    for task in tasks:
+        if task.due_date:
+            calendar_events.append({
+                'title': task.title,
+                'start': task.due_date.isoformat(),
+                'className': f'bg-{task.category}' # Use our category colors!
+            })
+    context={"notebook": notebook,
         "notes": notes,
         "tasks": tasks,
+        'calendar_events': json.dumps(calendar_events),
         "permission": permission
-    })
+        }
+    return render(request, "notesmanager/notes/notebook_detail.html",context)
 
 
 #Notes view
@@ -130,9 +152,15 @@ def create_task(request, notebook_id):
         return redirect("notebook_detail", notebook_id=notebook.id)
 
     if request.method == "POST":
+        category = request.POST.get("category", "others") # Capture category
+        due_date = request.POST.get("due_date") # ADD THIS LINE
+        if not due_date:
+            due_date = None
         Task.objects.create(
             notebook=notebook,
-            title=request.POST.get("title")
+            title=request.POST.get("title"),
+            category=category,
+            due_date=due_date
         )
         notebook.save()
     return redirect("notebook_detail", notebook_id=notebook.id)

@@ -1,133 +1,267 @@
 {% extends "notesmanager/base.html" %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+
+<div class="mb-5">
     <nav aria-label="breadcrumb">
-        <ol class="breadcrumb mb-0">
+        <ol class="breadcrumb mb-2">
             <li class="breadcrumb-item"><a href="{% url 'dashboard' %}" class="text-decoration-none">Dashboard</a></li>
             <li class="breadcrumb-item active">{{ notebook.title }}</li>
         </ol>
     </nav>
-    <div>
-        {% if permission == "owner" %}
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">Owner</span>
-        {% else %}
-            <span class="badge bg-info-subtle text-info border border-info-subtle px-3 py-2">{{ permission|title }} Access</span>
+    <div class="d-flex justify-content-between align-items-center">
+        <h2 class="fw-bold mb-0">{{ notebook.title }}</h2>
+        <div class="d-flex gap-2">
+        {% if permission == "owner" or permission == "edit" %}
+            <button id="newNoteBtn" class="btn btn-primary note-tab-only" data-bs-toggle="modal" data-bs-target="#addNoteModal">
+                <i class="bi bi-plus-lg me-1"></i> New Note
+            </button>
         {% endif %}
+    </div>
     </div>
 </div>
 
-<ul class="nav nav-pills mb-4" id="pills-tab" role="tablist">
+<ul class="nav nav-pills mb-4 detail-tabs" id="pills-tab" role="tablist">
     <li class="nav-item">
-        <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#notes">Notes</button>
+        <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#notes">
+            <i class="bi bi-sticky me-2"></i>Notes
+        </button>
     </li>
     <li class="nav-item">
-        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tasks">Tasks</button>
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tasks">
+            <i class="bi bi-check2-square me-2"></i>Tasks
+        </button>
+    </li>
+
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#timeline">
+            <i class="bi bi-calendar3 me-2"></i>Timeline
+        </button>
     </li>
 </ul>
 
 <div class="tab-content">
     <div class="tab-pane fade show active" id="notes">
-        {% if permission != "read" %}
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body">
-                <form method="POST" action="{% url 'create_note' notebook.id %}" class="row g-2">
-                    {% csrf_token %}
-                    <div class="col-md-4"><input type="text" name="title" class="form-control" placeholder="Title" required></div>
-                    <div class="col-md-6"><input type="text" name="content" class="form-control" placeholder="Note content..."></div>
-                    <div class="col-md-2"><button class="btn btn-primary w-100">Add Note</button></div>
-                </form>
-            </div>
-        </div>
-        {% endif %}
+        <div class="row g-3">
+            {% for note in notes %}
+            <div class="col-md-6 col-lg-4">
+                <div class="note-card p-4 shadow-sm border">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5 class="fw-bold mb-0 text-truncate">{{ note.title }}</h5>
+                        <div class="dropdown">
+                            <i class="bi bi-three-dots-vertical text-muted cursor-pointer"
+                                data-bs-toggle="dropdown"></i>
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                <li><a class="dropdown-item py-2" href="#" data-bs-toggle="collapse"
+                                        data-bs-target="#editNote{{ note.id }}"><i class="bi bi-pencil me-2"></i>
+                                        Edit</a></li>
+                                <li><a class="dropdown-item py-2 text-danger" href="{% url 'delete_note' note.id %}"
+                                        onclick="return confirm('Delete this note?')"><i class="bi bi-trash me-2"></i>
+                                        Delete</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <p class="note-content text-muted small mb-3">
+                        {{ note.content|linebreaksbr|default:"(No content)" }}
+                    </p>
+                    <div class="small text-muted border-top pt-2 mt-auto d-flex align-items-center">
+                        <i class="bi bi-clock me-1" style="font-size: 0.7rem;"></i>
+                        {{ note.created_at|date:"M d" }}
+                    </div>
 
-        {% for note in notes %}
-        <div class="note-item shadow-sm">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-                <h5 class="fw-bold mb-0">{{ note.title }}</h5>
-                {% if permission != "read" %}
-                <div class="btn-group">
-                    <button class="btn btn-sm btn-outline-secondary border-0" data-bs-toggle="collapse" data-bs-target="#editNote{{ note.id }}">
-                        <i class="bi bi-pencil-square"></i>
-                    </button>
-                    <a href="{% url 'delete_note' note.id %}" class="btn btn-sm btn-outline-danger border-0" onclick="return confirm('Delete?')">
-                        <i class="bi bi-trash3"></i>
-                    </a>
+                    <div class="collapse mt-3" id="editNote{{ note.id }}">
+                        <form method="POST" action="{% url 'edit_note' note.id %}" class="bg-light p-3 rounded">
+                            {% csrf_token %}
+                            <input type="text" name="title" class="form-control mb-2" value="{{ note.title }}">
+                            <textarea name="content" class="form-control mb-2" rows="3">{{ note.content }}</textarea>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-primary">Update</button>
+                                <button type="button" class="btn btn-sm btn-link text-muted" data-bs-toggle="collapse"
+                                    data-bs-target="#editNote{{ note.id }}">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
-                {% endif %}
             </div>
-            <p class="text-muted mb-0">{{ note.content|default:"No content provided." }}</p>
-            
-            <div class="collapse mt-3" id="editNote{{ note.id }}">
-                <form method="POST" action="{% url 'edit_note' note.id %}" class="bg-light p-3 rounded">
-                    {% csrf_token %}
-                    <input type="text" name="title" class="form-control mb-2" value="{{ note.title }}">
-                    <textarea name="content" class="form-control mb-2">{{ note.content }}</textarea>
-                    <button class="btn btn-sm btn-success">Update Note</button>
-                </form>
+            {% empty %}
+            <div class="col-12 text-center py-5">
+                <p class="text-muted">No notes found. Click "New Note" to start.</p>
             </div>
+            {% endfor %}
         </div>
-        {% empty %}
-        <p class="text-center text-muted py-5">No notes found in this notebook.</p>
-        {% endfor %}
     </div>
 
-    <div class="tab-pane fade" id="tasks">
-        {% if permission != "read" %}
-        <form method="POST" action="{% url 'create_task' notebook.id %}" class="mb-4">
-            {% csrf_token %}
-            <div class="input-group">
-                <input type="text" name="title" class="form-control" placeholder="What needs to be done?" required>
-                <button class="btn btn-primary">Add Task</button>
-            </div>
-        </form>
-        {% endif %}
+   <div class="tab-pane fade" id="tasks">
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <button class="btn btn-sm btn-outline-secondary rounded-pill filter-btn active" data-filter="all">All</button>
+        <button class="btn btn-sm btn-outline-primary rounded-pill filter-btn" data-filter="work">Work</button>
+        <button class="btn btn-sm btn-outline-success rounded-pill filter-btn" data-filter="personal">Personal</button>
+        <button class="btn btn-sm btn-outline-danger rounded-pill filter-btn" data-filter="urgent">Urgent</button>
+        <button class="btn btn-sm btn-outline-secondary rounded-pill filter-btn" data-filter="others">Others</button>
+    </div>
 
-        {% for task in tasks %}
-        <div class="task-item shadow-sm {% if task.is_completed %}completed{% endif %}">
-            <div class="d-flex align-items-center gap-3">
-                <a href="{% url 'toggle_task' task.id %}" class="text-decoration-none">
-                    {% if task.is_completed %}
-                        <i class="bi bi-check-circle-fill text-success fs-5"></i>
-                    {% else %}
-                        <i class="bi bi-circle text-secondary fs-5"></i>
-                    {% endif %}
-                </a>
-                <span class="task-title fw-medium">{{ task.title }}</span>
-            </div>
-            {% if permission != "read" %}
-            <div class="btn-group">
-                <button class="btn btn-sm text-secondary" data-bs-toggle="collapse" data-bs-target="#editTask{{ task.id }}"><i class="bi bi-pencil"></i></button>
-                <a href="{% url 'delete_task' task.id %}" class="btn btn-sm text-danger"><i class="bi bi-trash"></i></a>
-            </div>
-            {% endif %}
-        </div>
-        <div class="collapse mb-3" id="editTask{{ task.id }}">
-            <form method="POST" action="{% url 'edit_task' task.id %}" class="d-flex gap-2 p-2 bg-light rounded">
+    <div class="task-container shadow-sm border-0 rounded-4 overflow-hidden">
+        {% if permission != "read" %}
+        <div class="p-3 border-bottom bg-light-subtle">
+            <form method="POST" action="{% url 'create_task' notebook.id %}" class="compact-input-group d-flex align-items-center gap-2">
                 {% csrf_token %}
-                <input type="text" name="title" class="form-control form-control-sm" value="{{ task.title }}">
-                <button class="btn btn-sm btn-primary">Save</button>
+                <i class="bi bi-plus-lg text-muted ms-2"></i>
+                <input type="text" name="title" class="form-control form-control-sm border-0 shadow-none bg-transparent" placeholder="Add a quick task..." required>
+                
+                <select name="category" class="form-select form-select-sm border-0 shadow-none bg-transparent w-auto text-muted" style="font-size: 0.75rem;">
+                    <option value="others">Category</option>
+                    <option value="work">Work</option>
+                    <option value="personal">Personal</option>
+                    <option value="urgent">Urgent</option>
+                </select>
+
+                <button class="btn btn-primary btn-sm px-3 rounded-pill">Add</button>
             </form>
         </div>
-        {% endfor %}
+        {% endif %}
+
+        <div class="task-list" id="taskItemsContainer">
+            {% for task in tasks %}
+            <div class="task-item-wrapper" data-category="{{ task.category }}">
+                <div class="compact-task-item d-flex align-items-center justify-content-between p-3 border-bottom">
+                    <div class="d-flex align-items-center gap-3">
+                        <a href="{% url 'toggle_task' task.id %}" class="text-decoration-none">
+                            <div class="task-check {% if task.is_completed %}active{% endif %}" style="width: 20px; height: 20px;">
+                                {% if task.is_completed %}<i class="bi bi-check" style="font-size: 0.9rem;"></i>{% endif %}
+                            </div>
+                        </a>
+                        <div class="d-flex flex-column">
+                            <span class="fw-medium {% if task.is_completed %}text-decoration-line-through text-muted{% endif %}" style="color: var(--text-main);">
+                                {{ task.title }}
+                            </span>
+                            <span class="category-badge badge-{{ task.category }}">
+                                {{ task.get_category_display }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        {% if not task.is_completed %}
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle fw-normal" style="font-size: 0.65rem;">Pending</span>
+                        {% endif %}
+                        
+                        {% if permission != "read" %}
+                        <div class="opacity-hover d-flex gap-1">
+                            <button class="btn btn-link btn-sm text-muted p-1" data-bs-toggle="collapse" data-bs-target="#editTask{{ task.id }}">
+                                <i class="bi bi-pencil" style="font-size: 0.85rem;"></i>
+                            </button>
+                            <a href="{% url 'delete_task' task.id %}" class="btn btn-link btn-sm text-danger p-1">
+                                <i class="bi bi-trash" style="font-size: 0.85rem;"></i>
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="collapse bg-light-subtle px-3 py-2 border-bottom" id="editTask{{ task.id }}">
+                    <form method="POST" action="{% url 'edit_task' task.id %}" class="d-flex gap-2">
+                        {% csrf_token %}
+                        <input type="text" name="title" class="form-control form-control-sm" value="{{ task.title }}">
+                        <button class="btn btn-sm btn-primary px-3">Save</button>
+                    </form>
+                </div>
+            </div>
+            {% empty %}
+            <div class="p-5 text-center text-muted small">
+                <i class="bi bi-check2-all fs-2 d-block mb-2 opacity-25"></i>
+                All caught up! No tasks here.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+<div class="tab-content mt-4">
+    <div class="tab-pane fade" id="timeline">
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden" style="background: var(--card-bg);">
+            <div id="calendar"></div>
+        </div>
+    </div>
+</div>
+</div>
+
+<div class="modal fade" id="addNoteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <form method="POST" action="{% url 'create_note' notebook.id %}">
+                {% csrf_token %}
+                <div class="modal-body p-4">
+                    <h5 class="fw-bold mb-4">Create New Note</h5>
+                    <input type="text" name="title" class="form-control mb-3 py-2 border-0 bg-light"
+                        placeholder="Note Title" required>
+                    <textarea name="content" class="form-control py-2 border-0 bg-light"
+                        placeholder="Write your note content here..." rows="6"></textarea>
+                </div>
+                <div class="modal-footer border-0 p-4 pt-0">
+                    <button type="button" class="btn btn-link text-muted" data-bs-dismiss="modal">Discard</button>
+                    <button type="submit" class="btn btn-primary px-4">Save Note</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
-{% if permission == "owner" %}
-<div class="card mt-5 border-0 shadow-sm">
-    <div class="card-body">
-        <h6 class="fw-bold mb-3"><i class="bi bi-share me-2"></i>Share this Notebook</h6>
-        <form method="POST" action="{% url 'share_notebook' notebook.id %}" class="row g-2">
-            {% csrf_token %}
-            <div class="col-md-5"><input type="text" name="username" class="form-control" placeholder="Enter username" required></div>
-            <div class="col-md-4">
-                <select name="permission" class="form-select">
-                    <option value="read">View Only</option>
-                    <option value="edit">Can Edit</option>
-                </select>
-            </div>
-            <div class="col-md-3"><button class="btn btn-outline-primary w-100">Share</button></div>
-        </form>
-    </div>
-</div>
-{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // A. SAFE DATA PARSING
+    // We wrap the template tag in quotes and parse it to prevent "var x = ;" errors
+    let rawEvents = '{{ calendar_events|safe|default:"[]" }}';
+    let eventsData = [];
+    
+    try {
+        eventsData = JSON.parse(rawEvents);
+    } catch (e) {
+        console.error("Calendar data error:", e);
+        eventsData = []; 
+    }
+
+    // B. CALENDAR INITIALIZATION
+    var calendarEl = document.getElementById('calendar');
+    var timelineTab = document.querySelector('button[data-bs-target="#timeline"]');
+
+    if (calendarEl && timelineTab) {
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            events: eventsData,
+            themeSystem: 'bootstrap5',
+            height: 'auto'
+        });
+
+        // Use the Bootstrap event correctly
+        timelineTab.addEventListener('shown.bs.tab', function () {
+            calendar.render();
+            console.log("Calendar rendered successfully");
+        });
+    }
+
+    // C. NEW NOTE BUTTON VISIBILITY
+    const noteBtn = document.getElementById('newNoteBtn');
+    const tabLinks = document.querySelectorAll('[data-bs-toggle="pill"]');
+
+    if (noteBtn) {
+        tabLinks.forEach(link => {
+            link.addEventListener('shown.bs.tab', function (e) {
+                if (e.target.getAttribute('data-bs-target') === '#notes') {
+                    noteBtn.style.setProperty('display', 'block', 'important');
+                } else {
+                    noteBtn.style.setProperty('display', 'none', 'important');
+                }
+            });
+        });
+    }
+});
+</script>
+</script>
+
 {% endblock %}
+
+
+
+
+
